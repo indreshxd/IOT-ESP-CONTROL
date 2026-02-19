@@ -1,1 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ESP32 LED Control</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; padding: 50px; background: #f0f0f0; }
+        button { font-size: 24px; padding: 20px 40px; margin: 20px; border: none; border-radius: 10px; cursor: pointer; }
+        .on { background: #4CAF50; color: white; }
+        .off { background: #f44336; color: white; }
+        .status { font-size: 18px; margin: 20px; }
+    </style>
+</head>
+<body>
+    <h1>🌐 ESP32 LED Control</h1>
+    <div class="status" id="status">Connecting...</div>
+    <br>
+    <button id="ledBtn" class="off" onclick="toggleLED()">OFF</button>
+    <br><br>
+    <div id="ledState">LED: OFF</div>
+
+    <!-- Firebase SDK v10 (modular) -->
+    <script type="module">
+        // Your Firebase config (exactly as you provided)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOYLCwlEwKHkCLHukpGZcemWhHqWC5_pA",
+            authDomain: "iot-kathukalama-frands.firebaseapp.com",
+            databaseURL: "https://iot-kathukalama-frands-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "iot-kathukalama-frands",
+            storageBucket: "iot-kathukalama-frands.firebasestorage.app",
+            messagingSenderId: "671912156172",
+            appId: "1:671912156172:web:0fafbaef286b08d5cd6229",
+            measurementId: "G-DR21EC6B6L"
+        };
+
+        // Import Firebase modules
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js';
+        import { getDatabase, ref, onValue, set } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js';
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        
+        // Database reference for LED control
+        const ledRef = ref(db, 'LED/1/state');
+        const statusDiv = document.getElementById('status');
+        const ledBtn = document.getElementById('ledBtn');
+        const ledStateDiv = document.getElementById('ledState');
+        
+        let isLedOn = false;
+
+        // Real-time listener - updates UI when ESP32 or other clients change LED state
+        onValue(ledRef, (snapshot) => {
+            const data = snapshot.val();
+            isLedOn = data === 'ON';
+            
+            // Update UI
+            ledBtn.textContent = isLedOn ? 'ON (Click to OFF)' : 'OFF (Click to ON)';
+            ledBtn.className = isLedOn ? 'on' : 'off';
+            ledStateDiv.textContent = `LED: ${isLedOn ? 'ON' : 'OFF'}`;
+            statusDiv.textContent = 'Connected ✅';
+        }, (error) => {
+            statusDiv.textContent = 'Connection Error: ' + error.message;
+        });
+
+        // Toggle LED function
+        window.toggleLED = async () => {
+            statusDiv.textContent = 'Sending command...';
+            try {
+                await set(ledRef, isLedOn ? 'OFF' : 'ON');
+            } catch (error) {
+                statusDiv.textContent = 'Error: ' + error.message;
+            }
+        };
+    </script>
+</body>
+</html>
 
