@@ -1,28 +1,284 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>ESP32 LED Control</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌟 ESP32 Smart Bulb Control</title>
     <style>
-        body { font-family: Arial, sans-serif; text-align: center; padding: 50px; background: #f0f0f0; }
-        button { font-size: 24px; padding: 20px 40px; margin: 20px; border: none; border-radius: 10px; cursor: pointer; }
-        .on { background: #4CAF50; color: white; }
-        .off { background: #f44336; color: white; }
-        .status { font-size: 18px; margin: 20px; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            animation: fadeIn 1.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9) translateY(30px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.2);
+            text-align: center;
+            transform: translateY(50px);
+            opacity: 0;
+            animation: slideUp 1s ease-out 0.5s forwards;
+        }
+
+        @keyframes slideUp {
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        h1 {
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 30px;
+        }
+
+        /* Bulb Container */
+        .bulb-container {
+            position: relative;
+            height: 200px;
+            margin: 40px 0;
+        }
+
+        .bulb {
+            width: 140px;
+            height: 200px;
+            background: linear-gradient(145deg, #f8f8f8, #e6e6e6);
+            border-radius: 80px 80px 80px 80px;
+            position: relative;
+            margin: 0 auto;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 
+                0 10px 30px rgba(0,0,0,0.2),
+                inset 0 -5px 10px rgba(255,255,255,0.5);
+            animation: bulbFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes bulbFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .bulb::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 30px;
+            background: #333;
+            border-radius: 50% 50% 0 0;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+        .bulb::after {
+            content: '💡';
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3em;
+            z-index: 2;
+        }
+
+        /* Bulb ON Animation */
+        .bulb.on {
+            background: linear-gradient(145deg, #fff176, #ffd54f);
+            box-shadow: 
+                0 0 50px #fff176,
+                0 0 100px #ffd54f,
+                0 0 150px #ffecb3,
+                inset 0 0 20px rgba(255,235,59,0.6);
+            animation: bulbGlow 0.3s ease-out;
+        }
+
+        @keyframes bulbGlow {
+            0% { 
+                box-shadow: 
+                    0 10px 30px rgba(0,0,0,0.2),
+                    inset 0 -5px 10px rgba(255,255,255,0.5);
+                transform: scale(1);
+            }
+            50% { 
+                transform: scale(1.05);
+                box-shadow: 
+                    0 0 80px #fff176,
+                    0 0 150px #ffd54f,
+                    0 0 200px #ffecb3;
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 
+                    0 0 50px #fff176,
+                    0 0 100px #ffd54f,
+                    0 0 150px #ffecb3,
+                    inset 0 0 20px rgba(255,235,59,0.6);
+            }
+        }
+
+        /* Bulb OFF Animation */
+        .bulb.off {
+            animation: bulbDim 0.3s ease-in;
+        }
+
+        @keyframes bulbDim {
+            0% { 
+                box-shadow: 
+                    0 0 50px #fff176,
+                    0 0 100px #ffd54f;
+                transform: scale(1);
+            }
+            100% {
+                box-shadow: 
+                    0 10px 30px rgba(0,0,0,0.2),
+                    inset 0 -5px 10px rgba(255,255,255,0.5);
+                transform: scale(1);
+            }
+        }
+
+        /* Control Button */
+        .control-btn {
+            font-size: 1.4em;
+            padding: 18px 50px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            min-width: 220px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: btnSlideUp 0.8s ease-out 1.2s forwards;
+        }
+
+        @keyframes btnSlideUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .control-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .control-btn:active {
+            transform: translateY(-2px);
+        }
+
+        .btn-on {
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        .btn-off {
+            background: linear-gradient(145deg, #f44336, #da190b);
+            color: white;
+        }
+
+        /* Status */
+        .status {
+            font-size: 1.2em;
+            font-weight: 500;
+            margin: 20px 0;
+            min-height: 25px;
+            opacity: 0;
+            animation: fadeInStatus 0.5s ease-out 1.5s forwards;
+        }
+
+        @keyframes fadeInStatus {
+            to { opacity: 1; }
+        }
+
+        .status.connected { color: #4CAF50; }
+        .status.connecting { color: #2196F3; }
+        .status.error { color: #f44336; }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container { padding: 30px 20px; margin: 20px; }
+            h1 { font-size: 2em; }
+            .bulb { width: 120px; height: 170px; }
+            .bulb::after { font-size: 2.5em; }
+        }
+
+        .glow-effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,241,118,0.3) 0%, transparent 70%);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 1000;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .glow-effect.active {
+            opacity: 1;
+            animation: glowPulse 0.6s ease-out;
+        }
+
+        @keyframes glowPulse {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
     </style>
 </head>
 <body>
-    <h1>🌐 ESP32 LED Control</h1>
-    <div class="status" id="status">Connecting...</div>
-    <br>
-    <button id="ledBtn" class="off" onclick="toggleLED()">OFF</button>
-    <br><br>
-    <div id="ledState">LED: OFF</div>
+    <!-- Background Glow Effect -->
+    <div class="glow-effect" id="glowEffect"></div>
 
-    <!-- Firebase SDK v10 (modular) -->
+    <div class="container">
+        <h1>🌟 Smart Bulb</h1>
+        <p class="subtitle">Control your ESP32 LED remotely</p>
+        
+        <div class="bulb-container">
+            <div class="bulb off" id="bulb"></div>
+        </div>
+        
+        <div class="status" id="status">Loading...</div>
+        <button class="control-btn btn-off" id="ledBtn">Turn ON</button>
+    </div>
+
+    <!-- Firebase SDK -->
     <script type="module">
-        // Your Firebase config (exactly as you provided)
+        // Your Firebase config
         const firebaseConfig = {
             apiKey: "AIzaSyAOYLCwlEwKHkCLHukpGZcemWhHqWC5_pA",
             authDomain: "iot-kathukalama-frands.firebaseapp.com",
@@ -34,46 +290,65 @@
             measurementId: "G-DR21EC6B6L"
         };
 
-        // Import Firebase modules
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js';
         import { getDatabase, ref, onValue, set } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js';
 
-        // Initialize Firebase
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
-        
-        // Database reference for LED control
         const ledRef = ref(db, 'LED/1/state');
-        const statusDiv = document.getElementById('status');
+
+        const bulb = document.getElementById('bulb');
         const ledBtn = document.getElementById('ledBtn');
-        const ledStateDiv = document.getElementById('ledState');
+        const statusDiv = document.getElementById('status');
+        const glowEffect = document.getElementById('glowEffect');
         
         let isLedOn = false;
 
-        // Real-time listener - updates UI when ESP32 or other clients change LED state
+        // Real-time listener
         onValue(ledRef, (snapshot) => {
             const data = snapshot.val();
-            isLedOn = data === 'ON';
+            const newState = data === 'ON';
             
-            // Update UI
-            ledBtn.textContent = isLedOn ? 'ON (Click to OFF)' : 'OFF (Click to ON)';
-            ledBtn.className = isLedOn ? 'on' : 'off';
-            ledStateDiv.textContent = `LED: ${isLedOn ? 'ON' : 'OFF'}`;
+            if (newState !== isLedOn) {
+                isLedOn = newState;
+                updateUI();
+            }
             statusDiv.textContent = 'Connected ✅';
+            statusDiv.className = 'status connected';
         }, (error) => {
-            statusDiv.textContent = 'Connection Error: ' + error.message;
+            statusDiv.textContent = 'Connection Error';
+            statusDiv.className = 'status error';
         });
 
-        // Toggle LED function
+        function updateUI() {
+            if (isLedOn) {
+                bulb.classList.remove('off');
+                bulb.classList.add('on');
+                ledBtn.textContent = 'Turn OFF';
+                ledBtn.className = 'control-btn btn-off';
+                glowEffect.classList.add('active');
+                setTimeout(() => glowEffect.classList.remove('active'), 600);
+            } else {
+                bulb.classList.add('off');
+                bulb.classList.remove('on');
+                ledBtn.textContent = 'Turn ON';
+                ledBtn.className = 'control-btn btn-on';
+            }
+        }
+
         window.toggleLED = async () => {
-            statusDiv.textContent = 'Sending command...';
+            statusDiv.textContent = 'Sending...';
+            statusDiv.className = 'status connecting';
+            
             try {
                 await set(ledRef, isLedOn ? 'OFF' : 'ON');
             } catch (error) {
                 statusDiv.textContent = 'Error: ' + error.message;
+                statusDiv.className = 'status error';
             }
         };
+
+        ledBtn.addEventListener('click', toggleLED);
     </script>
 </body>
 </html>
-
